@@ -28,7 +28,7 @@ ORS_API_KEY = os.getenv("ORS_API_KEY", "").strip()
 ORS_BASE_URL = "https://api.heigit.org"
 ORS_GEOCODING_URL = f"{ORS_BASE_URL}/photon/v1"
 ORS_DIRECTIONS_URL = f"{ORS_BASE_URL}/openrouteservice/v2/directions"
-
+OPEN_METEO_BASE_URL = "https://api.open-meteo.com/v1/forecast"
 
 
 # Quick-start development settings - unsuitable for production
