@@ -15,6 +15,21 @@ from .services.route_service import (
     RoutingError
 )
 
+from .serializers import TripAnalysisRequestSerializer
+
+from .services.trip_analysis import (
+    analyze_trip as run_trip_analysis,
+    TripAnalysisError,
+)
+
+from .services.weather_service import WeatherServiceError
+
+from .services.checkpoint_service import CheckpointError
+
+from .services.risk_engine import RiskCalculationError
+
+from .services.recommendation import RecommendationError
+
 
 @api_view(["GET"])
 def health_check(request):
@@ -108,4 +123,66 @@ def generate_routes(request):
                 "message": str(exc)
             },
             status=status.HTTP_400_BAD_REQUEST
+        )
+
+@api_view(["POST"])
+def analyze_trip(request):
+    """
+    Execute complete weather-aware truck trip analysis.
+    """
+
+    serializer = TripAnalysisRequestSerializer(
+        data=request.data
+    )
+
+    if not serializer.is_valid():
+        return Response(
+            {
+                "status": "error",
+                "errors": serializer.errors,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    data = serializer.validated_data
+
+    try:
+        result = run_trip_analysis(
+            origin_query=data["origin"],
+            destination_query=data["destination"],
+            departure_time=data["departure_time"],
+            load_weight_lb=data["load_weight_lb"],
+            checkpoint_interval_miles=(
+                data["checkpoint_interval_miles"]
+            ),
+            target_count=data["target_count"],
+        )
+
+        return Response(
+            result,
+            status=status.HTTP_200_OK,
+        )
+
+    except (GeocodingError, RoutingError, WeatherServiceError) as exc:
+        return Response(
+            {
+                "status": "error",
+                "message": str(exc),
+            },
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    except (
+        TripAnalysisError,
+        CheckpointError,
+        RiskCalculationError,
+        RecommendationError,
+        ValueError,
+    ) as exc:
+        return Response(
+            {
+                "status": "error",
+                "message": str(exc),
+            },
+            status=status.HTTP_400_BAD_REQUEST,
         )
