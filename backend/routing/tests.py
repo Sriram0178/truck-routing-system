@@ -153,3 +153,136 @@ class WeatherRiskTests(SimpleTestCase):
             calculate_checkpoint_risk(
                 weather, 10000
             )
+
+class RouteRecommendationTests(SimpleTestCase):
+
+    def make_route(self, route_id, risks, duration=3600):
+        """
+        Create a small test route with 10-mile segments.
+        """
+
+        checkpoints = []
+
+        for index, risk in enumerate(risks):
+            checkpoints.append({
+                "checkpoint_id": f"CP-{index:02d}",
+                "distance_miles": index * 10,
+                "risk": {
+                    "overall_risk": risk
+                }
+            })
+
+        return {
+            "route": {
+                "route_id": route_id,
+                "duration_seconds": duration,
+            },
+            "checkpoints": checkpoints,
+        }
+
+    def test_fewest_severe_miles_has_first_priority(self):
+        from .services.recommendation import recommend_route
+
+        route_a = self.make_route(
+            1, ["SEVERE", "LOW", "LOW"]
+        )
+
+        route_b = self.make_route(
+            2, ["LOW", "HIGH", "LOW"]
+        )
+
+        result = recommend_route([route_a, route_b])
+
+        self.assertEqual(
+            result["recommended_route_id"], 2
+        )
+
+    def test_fewest_high_miles_has_second_priority(self):
+        from .services.recommendation import recommend_route
+
+        route_a = self.make_route(
+            1, ["LOW", "HIGH", "LOW"]
+        )
+
+        route_b = self.make_route(
+            2, ["LOW", "LOW", "LOW"]
+        )
+
+        result = recommend_route([route_a, route_b])
+
+        self.assertEqual(
+            result["recommended_route_id"], 2
+        )
+
+    def test_average_risk_has_third_priority(self):
+        from .services.recommendation import recommend_route
+
+        route_a = self.make_route(
+            1, ["MODERATE", "MODERATE", "LOW"]
+        )
+
+        route_b = self.make_route(
+            2, ["LOW", "LOW", "MODERATE"]
+        )
+
+        result = recommend_route([route_a, route_b])
+
+        self.assertEqual(
+            result["recommended_route_id"], 2
+        )
+
+    def test_shortest_duration_breaks_final_tie(self):
+        from .services.recommendation import recommend_route
+
+        route_a = self.make_route(
+            1, ["LOW", "LOW", "LOW"], duration=5000
+        )
+
+        route_b = self.make_route(
+            2, ["LOW", "LOW", "LOW"], duration=4000
+        )
+
+        result = recommend_route([route_a, route_b])
+
+        self.assertEqual(
+            result["recommended_route_id"], 2
+        )
+
+    def test_no_travel_route_is_never_recommended(self):
+        from .services.recommendation import recommend_route
+
+        unsafe_route = self.make_route(
+            1, ["NO_TRAVEL", "LOW", "LOW"]
+        )
+
+        safe_route = self.make_route(
+            2, ["LOW", "LOW", "LOW"]
+        )
+
+        result = recommend_route([
+            unsafe_route,
+            safe_route,
+        ])
+
+        self.assertEqual(
+            result["recommended_route_id"], 2
+        )
+
+    def test_all_no_travel_returns_no_safe_route(self):
+        from .services.recommendation import recommend_route
+
+        route_a = self.make_route(
+            1, ["NO_TRAVEL", "LOW", "LOW"]
+        )
+
+        route_b = self.make_route(
+            2, ["LOW", "NO_TRAVEL", "LOW"]
+        )
+
+        result = recommend_route([route_a, route_b])
+
+        self.assertEqual(result["status"], "NO_SAFE_ROUTE")
+
+        self.assertIsNone(
+            result["recommended_route_id"]
+        )
