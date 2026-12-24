@@ -39,7 +39,7 @@ export async function analyzeTrip(tripData) {
       error.message ||
       "Unable to analyze the trip.";
 
-    throw new Error(message);
+    throw new Error(message, { cause: error });
   }
 }
 
