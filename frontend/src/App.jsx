@@ -17,8 +17,8 @@ import {
   Menu,
 } from "lucide-react";
 import { useState } from "react";
-
 import "./App.css";
+import RouteMap from "./components/map/RouteMap";
 
 function App() {
   const [origin, setOrigin] = useState("Coimbatore");
@@ -28,6 +28,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [tripResult, setTripResult] = useState(null);
+  const [selectedRouteId, setSelectedRouteId] = useState(null);
     
   const getDefaultDeparture = () => {
   const date = new Date(Date.now() + 60 * 60 * 1000);
@@ -73,6 +74,11 @@ async function handleSubmit(event) {
     const result = await analyzeTrip(tripData);
 
     setTripResult(result);
+    setSelectedRouteId(
+    result.recommendation?.recommended_route_id ??
+    result.routes?.[0]?.route_id ??
+    null
+    );
 
   } catch (err) {
     console.error("Trip analysis failed:", err);
@@ -460,6 +466,11 @@ async function handleSubmit(event) {
                   ? "NO TRAVEL CONDITION"
                   : "No No-Travel condition detected"}
               </span>
+              <button
+                  type="button"
+                  className="map-select-button"
+                  onClick={() => setSelectedRouteId(route.route_id)}
+                 >Show on map</button>
             </div>
 
           </article>
@@ -490,6 +501,33 @@ async function handleSubmit(event) {
   )}
 
 </section>
+        
+
+{tripResult?.routes?.length > 0 && (
+  <section className="map-section">
+
+    <div className="section-heading">
+      <div>
+        <h2>Interactive route map</h2>
+        <p>
+          Explore route alternatives and checkpoint
+          weather conditions.
+        </p>
+      </div>
+
+      <span className="step-label">
+        LIVE ROUTE DATA
+      </span>
+    </div>
+
+    <RouteMap
+      routes={tripResult.routes}
+      selectedRouteId={selectedRouteId}
+      onRouteSelect={setSelectedRouteId}
+    />
+
+  </section>
+)}
 
 
           {/* Weather overview */}

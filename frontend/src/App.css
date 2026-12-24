@@ -689,3 +689,143 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Interactive route map */
+
+.map-section {
+  background: #111c2d;
+  border: 1px solid #26354b;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 22px;
+}
+
+.route-map-wrapper {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #34445b;
+  border-radius: 10px;
+  background: #0d1727;
+}
+
+.map-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #34445b;
+}
+
+.map-toolbar strong,
+.map-toolbar span {
+  display: block;
+}
+
+.map-toolbar strong {
+  font-size: 13px;
+  color: #e5eaf3;
+}
+
+.map-toolbar span {
+  color: #8fa0b7;
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.map-selection {
+  background: #12362e;
+  color: #6ee7b7 !important;
+  border-radius: 6px;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+
+.route-map {
+  width: 100%;
+  height: 470px;
+  background: #dbeafe;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border-top: 1px solid #34445b;
+}
+
+.map-legend > strong {
+  font-size: 11px;
+  color: #cbd5e1;
+  margin-right: 5px;
+}
+
+.map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #9caec3;
+  font-size: 10px;
+}
+
+.map-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.map-empty {
+  min-height: 220px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  border: 1px dashed #34445b;
+  border-radius: 9px;
+  color: #9caec3;
+}
+
+.map-empty h3 {
+  color: #e5eaf3;
+  font-size: 15px;
+}
+
+.map-empty p {
+  font-size: 12px;
+}
+
+.checkpoint-popup {
+  min-width: 180px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.checkpoint-popup p {
+  margin: 5px 0;
+}
+
+/* Leaflet popup text */
+
+.leaflet-popup-content-wrapper {
+  border-radius: 9px;
+}
+
+/* Map on smaller screens */
+
+@media (max-width: 700px) {
+  .map-section {
+    padding: 16px;
+  }
+
+  .route-map {
+    height: 350px;
+  }
+
+  .map-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
