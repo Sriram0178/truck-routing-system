@@ -4,8 +4,14 @@ from datetime import datetime
 from .geocoding import search_places, GeocodingError
 from .route_service import get_route_options
 from .checkpoint_service import generate_checkpoints
-from .weather_service import fetch_weather_for_checkpoints
-from .risk_engine import evaluate_checkpoints
+from .weather_service import (
+    fetch_weather_for_checkpoints,
+    fetch_weather_timeline,
+)
+from .risk_engine import (
+    evaluate_checkpoints,
+    calculate_checkpoint_risk,
+)
 from .recommendation import recommend_route
 
 
@@ -54,6 +60,41 @@ def public_location(location):
         "latitude": location.get("latitude"),
         "longitude": location.get("longitude"),
     }
+
+def attach_timeline_risk(timeline, load_weight_lb):
+    """
+    Calculate weather and load-based risk for every
+    forecast hour at every checkpoint.
+    """
+
+    for checkpoint in timeline["checkpoints"]:
+
+        for forecast in checkpoint["forecasts"]:
+
+            weather = {
+                "wind_speed_mph": forecast["wind_speed_mph"],
+                "rain_inches_per_hour": (
+                    forecast["rain_inches_per_hour"]
+                ),
+                "snowfall_inches_per_hour": (
+                    forecast["snowfall_inches_per_hour"]
+                ),
+            }
+
+            # Missing measurements must not be considered safe.
+            if any(value is None for value in weather.values()):
+                forecast["risk"] = None
+                forecast["risk_status"] = "UNAVAILABLE"
+                continue
+
+            forecast["risk"] = calculate_checkpoint_risk(
+                weather,
+                load_weight_lb,
+            )
+
+            forecast["risk_status"] = "AVAILABLE"
+
+    return timeline
 
 
 def analyze_trip(
@@ -124,17 +165,33 @@ def analyze_trip(
             weather_checkpoints,
             load_weight_lb,
         )
+        
+        # Retrieve the 0–48-hour weather timeline.
+        weather_timeline = fetch_weather_timeline(
+        checkpoints,
+        departure,
+        hours=48,
+        )
+
+        # Apply risk calculations to every forecast hour.
+        weather_timeline = attach_timeline_risk(
+        weather_timeline,
+        load_weight_lb,
+       )
+
 
         route_id = route["route_id"]
 
         routes_for_recommendation.append({
             "route": route,
             "checkpoints": evaluated_checkpoints,
+            
         })
 
         route_details[route_id] = {
             "route": route,
             "checkpoints": evaluated_checkpoints,
+             "weather_timeline": weather_timeline,
         }
 
     # 4. Compare and rank all alternatives.
@@ -164,6 +221,9 @@ def analyze_trip(
             "geometry": original["geometry"],
             "analysis": analysis,
             "checkpoints": checkpoints,
+            "weather_timeline": route_details[route_id][
+            "weather_timeline"
+            ],
             "is_recommended": (
                 recommendation["recommended_route_id"]
                 == route_id

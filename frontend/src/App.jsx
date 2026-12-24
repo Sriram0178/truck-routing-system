@@ -19,6 +19,7 @@ import {
 import { useState } from "react";
 import "./App.css";
 import RouteMap from "./components/map/RouteMap";
+import ForecastSlider from "./components/map/ForecastSlider";
 
 function App() {
   const [origin, setOrigin] = useState("Coimbatore");
@@ -29,7 +30,7 @@ function App() {
   const [error, setError] = useState("");
   const [tripResult, setTripResult] = useState(null);
   const [selectedRouteId, setSelectedRouteId] = useState(null);
-    
+  const [forecastHour, setForecastHour] = useState(0);
   const getDefaultDeparture = () => {
   const date = new Date(Date.now() + 60 * 60 * 1000);
   const localDate = new Date(
@@ -74,6 +75,7 @@ async function handleSubmit(event) {
     const result = await analyzeTrip(tripData);
 
     setTripResult(result);
+    setForecastHour(0);
     setSelectedRouteId(
     result.recommendation?.recommended_route_id ??
     result.routes?.[0]?.route_id ??
@@ -520,10 +522,17 @@ async function handleSubmit(event) {
       </span>
     </div>
 
+    <ForecastSlider
+      value={forecastHour}
+      onChange={setForecastHour}
+      startTime={departure}
+    />
+
     <RouteMap
-      routes={tripResult.routes}
-      selectedRouteId={selectedRouteId}
-      onRouteSelect={setSelectedRouteId}
+    routes={tripResult.routes}
+    selectedRouteId={selectedRouteId}
+    onRouteSelect={setSelectedRouteId}
+    forecastHour={forecastHour}
     />
 
   </section>

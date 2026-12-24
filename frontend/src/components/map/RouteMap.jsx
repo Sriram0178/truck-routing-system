@@ -24,6 +24,15 @@ const RISK_COLORS = {
   HIGH: "#f97316",
   SEVERE: "#ef4444",
   NO_TRAVEL: "#dc2626",
+  UNAVAILABLE: "#94a3b8",
+};
+
+const RISK_INTENSITY = {
+  LOW: 0.15,
+  MODERATE: 0.4,
+  HIGH: 0.65,
+  SEVERE: 0.9,
+  NO_TRAVEL: 1,
 };
 
 function FitRoutes({ positions }) {
@@ -45,6 +54,52 @@ function FitRoutes({ positions }) {
   return null;
 }
 
+
+function WeatherHeatLayer({ points }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!points.length) return;
+
+    if (!map.getPane("weatherHeat")) {
+      map.createPane("weatherHeat");
+      map.getPane("weatherHeat").style.zIndex = "350";
+    }
+
+    const heatLayer = L.layerGroup(
+      points.map(([latitude, longitude, intensity]) => {
+        let color = "#22c55e";
+
+        if (intensity >= 0.9) {
+          color = "#ef4444";
+        } else if (intensity >= 0.65) {
+          color = "#f97316";
+        } else if (intensity >= 0.4) {
+          color = "#eab308";
+        }
+
+        return L.circleMarker([latitude, longitude], {
+          pane: "weatherHeat",
+          radius: 24,
+          stroke: false,
+          fillColor: color,
+          fillOpacity: 0.25,
+          interactive: false,
+        });
+      })
+    );
+
+    heatLayer.addTo(map);
+
+    return () => {
+      map.removeLayer(heatLayer);
+    };
+  }, [map, points]);
+
+  return null;
+}
+
+
 function formatWeather(value, unit) {
   if (value === null || value === undefined) {
     return `Unavailable ${unit}`;
@@ -53,10 +108,21 @@ function formatWeather(value, unit) {
   return `${value} ${unit}`;
 }
 
+function getForecast(checkpoint, forecastHour) {
+  const forecasts = checkpoint.forecasts || [];
+
+  return (
+    forecasts.find(
+      (forecast) => forecast.offset_hours === forecastHour
+    ) || null
+  );
+}
+
 function RouteMap({
   routes = [],
   selectedRouteId,
   onRouteSelect,
+  forecastHour = 0,
 }) {
   const routeLayers = useMemo(() => {
     return routes.map((route, index) => {
@@ -64,8 +130,6 @@ function RouteMap({
         ? route.geometry
         : [];
 
-      // ORS geometry uses [longitude, latitude].
-      // Leaflet expects [latitude, longitude].
       const positions = geometry
         .filter(
           (point) =>
@@ -104,6 +168,71 @@ function RouteMap({
     (route) => route.route_id === activeRouteId
   );
 
+  const timelineCheckpoints = useMemo(
+    () =>
+      selectedRoute?.weather_timeline?.checkpoints || [],
+    [selectedRoute]
+  );
+  
+
+  const hasTimeline = timelineCheckpoints.length > 0;
+
+  const selectedCheckpoints = useMemo(() => {
+    if (hasTimeline) {
+      return timelineCheckpoints.map((checkpoint) => {
+        const forecast = getForecast(checkpoint, forecastHour);
+
+        return {
+          ...checkpoint,
+          selectedForecast: forecast,
+        };
+      });
+    }
+
+    // Preserve the original ETA-based checkpoint display
+    // when hourly timeline data is unavailable.
+    return selectedRoute?.checkpoints || [];
+  }, [
+    hasTimeline,
+    timelineCheckpoints,
+    forecastHour,
+    selectedRoute,
+  ]);
+
+  const heatPoints = useMemo(() => {
+    return selectedCheckpoints.flatMap((checkpoint) => {
+      const latitude = Number(checkpoint.latitude);
+      const longitude = Number(checkpoint.longitude);
+
+      if (
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude)
+      ) {
+        return [];
+      }
+
+      const forecast = checkpoint.selectedForecast;
+
+      if (
+        !forecast ||
+        forecast.risk_status !== "AVAILABLE" ||
+        !forecast.risk
+      ) {
+        return [];
+      }
+
+      const risk = forecast.risk.overall_risk;
+
+      const intensity = RISK_INTENSITY[risk];
+
+      if (intensity === undefined) {
+        return [];
+      }
+
+      return [[latitude, longitude, intensity]];
+    });
+  }, [selectedCheckpoints]);
+
   if (!routes.length || !allPositions.length) {
     return (
       <div className="map-empty">
@@ -112,8 +241,6 @@ function RouteMap({
       </div>
     );
   }
-
-  const selectedCheckpoints = selectedRoute?.checkpoints || [];
 
   return (
     <div className="route-map-wrapper">
@@ -131,6 +258,12 @@ function RouteMap({
         </span>
       </div>
 
+      {hasTimeline && (
+        <div className="forecast-map-status">
+          Showing weather forecast at hour {forecastHour}
+        </div>
+      )}
+
       <MapContainer
         center={allPositions[0]}
         zoom={9}
@@ -143,6 +276,8 @@ function RouteMap({
         />
 
         <FitRoutes positions={allPositions} />
+
+        <WeatherHeatLayer points={heatPoints} />
 
         {routeLayers.map((layer) => {
           const { route, positions, color } = layer;
@@ -191,15 +326,29 @@ function RouteMap({
             return null;
           }
 
-          const risk = checkpoint.risk?.overall_risk || "LOW";
+          const forecast = checkpoint.selectedForecast;
 
-          const weather = checkpoint.weather || {};
+          const weather = forecast
+            ? forecast
+            : checkpoint.weather || {};
+
+          const risk = forecast
+            ? forecast.risk?.overall_risk ||
+              forecast.risk_status ||
+              "UNAVAILABLE"
+            : checkpoint.risk?.overall_risk || "LOW";
+
+          const available =
+            !forecast ||
+            forecast.risk_status === "AVAILABLE";
+
+          const riskScore = forecast?.risk?.risk_score;
 
           return (
             <CircleMarker
               key={`${checkpoint.checkpoint_id}-${index}`}
               center={[latitude, longitude]}
-              radius={7}
+              radius={8}
               pathOptions={{
                 color: "#ffffff",
                 weight: 2,
@@ -212,16 +361,28 @@ function RouteMap({
                   <strong>{checkpoint.checkpoint_id}</strong>
 
                   <p>
-                    Distance: {checkpoint.distance_miles} miles
+                    Distance: {checkpoint.distance_miles ?? "N/A"} miles
                   </p>
 
-                  <p>
-                    ETA: {checkpoint.estimated_arrival}
-                  </p>
+                  {forecast && (
+                    <p>
+                      Forecast hour: {forecast.offset_hours}
+                    </p>
+                  )}
+
+                  {forecast && (
+                    <p>
+                      Forecast time: {forecast.forecast_time}
+                    </p>
+                  )}
 
                   <p>
                     Risk: <strong>{risk}</strong>
                   </p>
+
+                  {riskScore !== undefined && (
+                    <p>Risk score: {riskScore}</p>
+                  )}
 
                   <p>
                     Wind: {formatWeather(
@@ -245,8 +406,18 @@ function RouteMap({
                   </p>
 
                   <p>
-                    Load: {checkpoint.risk?.load_weight_lb ?? "N/A"} lb
+                    Load: {
+                      forecast?.risk?.load_weight_lb ??
+                      checkpoint.risk?.load_weight_lb ??
+                      "N/A"
+                    } lb
                   </p>
+
+                  {!available && (
+                    <p>
+                      Weather risk unavailable for this hour.
+                    </p>
+                  )}
                 </div>
               </Popup>
             </CircleMarker>
@@ -255,7 +426,7 @@ function RouteMap({
       </MapContainer>
 
       <div className="map-legend">
-        <strong>Checkpoint risk</strong>
+        <strong>Weather risk</strong>
 
         {Object.entries(RISK_COLORS).map(([risk, color]) => (
           <span key={risk}>
@@ -263,6 +434,11 @@ function RouteMap({
             {risk.replace("_", " ")}
           </span>
         ))}
+      </div>
+
+      <div className="heatmap-note">
+        Heatmap intensity represents checkpoint risk category,
+        not measured rainfall or wind intensity.
       </div>
 
     </div>

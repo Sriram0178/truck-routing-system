@@ -92,18 +92,22 @@ class TripAnalysisTests(SimpleTestCase):
 
     @patch("routing.services.trip_analysis.recommend_route")
     @patch("routing.services.trip_analysis.evaluate_checkpoints")
+    @patch("routing.services.trip_analysis.fetch_weather_timeline")
     @patch("routing.services.trip_analysis.fetch_weather_for_checkpoints")
     @patch("routing.services.trip_analysis.generate_checkpoints")
     @patch("routing.services.trip_analysis.get_route_options")
     @patch("routing.services.trip_analysis.search_places")
+    
     def test_complete_trip_analysis(
         self,
         mock_search,
         mock_routes,
         mock_checkpoints,
         mock_weather,
+        mock_timeline,
         mock_risk,
         mock_recommendation,
+       
     ):
 
         mock_search.side_effect = [
@@ -119,13 +123,40 @@ class TripAnalysisTests(SimpleTestCase):
 
         mock_risk.return_value = self.evaluated_checkpoints
 
+       
+
         mock_recommendation.return_value = {
             "status": "SUCCESS",
             "recommended_route_id": 1,
             "message": "Route 1 is the safest alternative.",
             "ranked_routes": [self.route_metrics],
         }
+        
 
+        mock_timeline.return_value = {
+            "start_time": "2026-12-23T08:00:00+05:30",
+            "end_time": "2026-12-25T08:00:00+05:30",
+            "step_hours": 1,
+            "available_hours": list(range(49)),
+            "checkpoints": [
+               {
+                 "checkpoint_id": "CP-00",
+                 "latitude": 11.0168,
+                 "longitude": 76.9558,
+                 "forecasts": [
+                     {
+                       "offset_hours": 0,
+                       "target_time": "2026-12-23T08:00:00+05:30",
+                       "forecast_time": "2026-12-23T08:00:00+05:30",
+                       "forecast_offset_minutes": 0,
+                       "wind_speed_mph": 10,
+                       "rain_inches_per_hour": 0,
+                       "snowfall_inches_per_hour": 0,
+                     }
+                   ],
+                 }
+               ],
+             }
         result = analyze_trip(
             origin_query="Coimbatore",
             destination_query="Tiruppur",
@@ -159,6 +190,10 @@ class TripAnalysisTests(SimpleTestCase):
 
         mock_risk.assert_called_once()
 
+        mock_recommendation.assert_called_once()
+
+        mock_timeline.assert_called_once()
+                
         mock_recommendation.assert_called_once()
 
     def test_naive_departure_time_is_rejected(self):

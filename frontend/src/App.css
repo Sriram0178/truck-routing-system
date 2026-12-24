@@ -829,3 +829,123 @@
     flex-direction: column;
   }
 }
+
+
+/* Weather forecast timeline */
+
+.forecast-slider-section {
+  background: #111c2d;
+  border: 1px solid #26354b;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.forecast-slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.forecast-slider-header h3 {
+  color: #e5eaf3;
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+
+.forecast-slider-header p {
+  color: #91a1b7;
+  font-size: 11px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.forecast-hour-display {
+  min-width: 85px;
+  text-align: center;
+  background: #12362e;
+  border: 1px solid #286c53;
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+
+.forecast-hour-display strong,
+.forecast-hour-display span {
+  display: block;
+}
+
+.forecast-hour-display strong {
+  color: #6ee7b7;
+  font-size: 19px;
+}
+
+.forecast-hour-display span {
+  color: #9db9ad;
+  font-size: 9px;
+  margin-top: 4px;
+}
+
+.forecast-range {
+  display: block;
+  width: 100%;
+  accent-color: #21c99a;
+  cursor: pointer;
+  margin: 15px 0;
+}
+
+.forecast-range-labels {
+  display: flex;
+  justify-content: space-between;
+  color: #91a1b7;
+  font-size: 10px;
+}
+
+.forecast-selected-time {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 17px;
+  padding-top: 13px;
+  border-top: 1px solid #29374b;
+}
+
+.forecast-selected-time span {
+  color: #91a1b7;
+  font-size: 10px;
+}
+
+.forecast-selected-time strong {
+  color: #6ee7b7;
+  font-size: 11px;
+  text-align: right;
+}
+
+.forecast-map-status {
+  padding: 10px 16px;
+  background: #12362e;
+  color: #6ee7b7;
+  font-size: 11px;
+  border-bottom: 1px solid #286c53;
+}
+
+.heatmap-note {
+  padding: 10px 15px;
+  color: #91a1b7;
+  font-size: 10px;
+  line-height: 1.5;
+  border-top: 1px solid #34445b;
+}
+
+@media (max-width: 600px) {
+  .forecast-slider-header {
+    align-items: flex-start;
+  }
+
+  .forecast-selected-time {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

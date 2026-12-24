@@ -1,5 +1,5 @@
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta,timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import math
@@ -114,7 +114,7 @@ def _fetch_weather_batch(coordinates):
         "wind_speed_unit": "mph",
         "precipitation_unit": "inch",
         "timezone": "auto",
-        "forecast_days": 3,
+        "forecast_hours": 72,
     }
 
     try:
@@ -321,3 +321,204 @@ def fetch_weather_for_checkpoints(checkpoints):
         })
 
     return enriched_checkpoints
+
+
+def fetch_weather_timeline(checkpoints, start_time, hours=48):
+    """
+    Fetch an hourly weather timeline for every checkpoint.
+
+    The timeline starts at the trip departure time and
+    contains hourly forecasts from hour 0 through hour 48.
+
+    Returns:
+        {
+            "start_time": ...,
+            "end_time": ...,
+            "step_hours": 1,
+            "available_hours": [...],
+            "checkpoints": [
+                {
+                    "checkpoint_id": ...,
+                    "latitude": ...,
+                    "longitude": ...,
+                    "forecasts": [...]
+                }
+            ]
+        }
+    """
+
+    if not isinstance(checkpoints, list) or not checkpoints:
+        raise WeatherServiceError(
+            "At least one checkpoint is required."
+        )
+
+    if (
+        isinstance(hours, bool)
+        or not isinstance(hours, int)
+        or not 0 <= hours <= 48
+    ):
+        raise WeatherServiceError(
+            "Forecast duration must be between 0 and 48 hours."
+        )
+
+    start = _parse_aware_datetime(
+        start_time,
+        "Forecast start time"
+    )
+
+    # Deduplicate coordinates to reduce API requests.
+    unique_coordinates = list(dict.fromkeys(
+        _validate_coordinate(checkpoint)
+        for checkpoint in checkpoints
+    ))
+
+    weather_by_coordinate = {}
+
+    # Fetch up to 50 coordinates per request.
+    for batch_start in range(
+        0,
+        len(unique_coordinates),
+        BATCH_SIZE
+    ):
+
+        batch = unique_coordinates[
+            batch_start:batch_start + BATCH_SIZE
+        ]
+
+        batch_results = _fetch_weather_batch(batch)
+
+        for coordinate, weather_data in zip(
+            batch,
+            batch_results
+        ):
+
+            hourly = weather_data.get("hourly", {})
+            times = hourly.get("time", [])
+            timezone_name = weather_data.get("timezone")
+
+            if not times or not timezone_name:
+                raise WeatherServiceError(
+                    "Hourly forecast data or timezone is missing."
+                )
+
+            forecast_times = [
+                _parse_weather_time(value, timezone_name)
+                for value in times
+            ]
+
+            for variable in WEATHER_VARIABLES:
+                values = hourly.get(variable)
+
+                if (
+                    not isinstance(values, list)
+                    or len(values) != len(times)
+                ):
+                    raise WeatherServiceError(
+                        f"Missing forecast variable: {variable}"
+                    )
+
+            weather_by_coordinate[coordinate] = {
+                "times": forecast_times,
+                "hourly": hourly,
+            }
+
+    timeline_checkpoints = []
+
+    for checkpoint in checkpoints:
+
+        coordinate = _validate_coordinate(checkpoint)
+
+        forecast_data = weather_by_coordinate[coordinate]
+
+        forecast_times = forecast_data["times"]
+        hourly = forecast_data["hourly"]
+
+        checkpoint_forecasts = []
+
+        for offset in range(hours + 1):
+
+            target_time = start + timedelta(hours=offset)
+            target_utc = target_time.astimezone(timezone.utc)
+
+            # Find the closest hourly forecast.
+            differences = [
+                abs(
+                    (
+                        forecast_time.astimezone(timezone.utc)
+                        - target_utc
+                    ).total_seconds()
+                )
+                for forecast_time in forecast_times
+            ]
+
+            closest_index = differences.index(
+                min(differences)
+            )
+
+            # Do not silently use a distant forecast.
+            if differences[closest_index] > 60 * 60:
+                raise WeatherServiceError(
+                    f"Forecast unavailable for "
+                    f"{checkpoint.get('checkpoint_id')} "
+                    f"at hour {offset}."
+                )
+
+            def get_forecast_value(variable):
+                value = hourly[variable][closest_index]
+
+                if value is None:
+                    return None
+
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or not math.isfinite(value)
+                ):
+                    raise WeatherServiceError(
+                        f"Invalid forecast value: {variable}"
+                    )
+
+                return value
+
+            checkpoint_forecasts.append({
+                "offset_hours": offset,
+                "target_time": target_time.isoformat(),
+                "forecast_time": (
+                    forecast_times[closest_index].isoformat()
+                ),
+                "forecast_offset_minutes": round(
+                    (
+                        forecast_times[closest_index].astimezone(
+                            timezone.utc
+                        ) - target_utc
+                    ).total_seconds() / 60,
+                    2
+                ),
+                "wind_speed_mph": get_forecast_value(
+                    "wind_speed_10m"
+                ),
+                "rain_inches_per_hour": get_forecast_value(
+                    "rain"
+                ),
+                "snowfall_inches_per_hour": get_forecast_value(
+                    "snowfall"
+                ),
+            })
+
+        timeline_checkpoints.append({
+            "checkpoint_id": checkpoint.get("checkpoint_id"),
+            "distance_miles": checkpoint.get("distance_miles"),
+            "latitude": coordinate[0],
+            "longitude": coordinate[1],
+            "forecasts": checkpoint_forecasts,
+        })
+
+    return {
+        "start_time": start.isoformat(),
+        "end_time": (
+            start + timedelta(hours=hours)
+        ).isoformat(),
+        "step_hours": 1,
+        "available_hours": list(range(hours + 1)),
+        "checkpoints": timeline_checkpoints,
+    }
