@@ -21,6 +21,7 @@ import "./App.css";
 import RouteMap from "./components/map/RouteMap";
 import WeatherSummary from "./components/WeatherSummary";
 import ForecastSlider from "./components/map/ForecastSlider";
+import RouteComparison from "./components/RouteComparison";
 
 function App() {
   const [origin, setOrigin] = useState("Coimbatore");
@@ -505,6 +506,16 @@ async function handleSubmit(event) {
 
 </section>
         
+        {/* Advanced route comparison */}
+{tripResult?.routes?.length > 0 && (
+  <RouteComparison
+    routes={tripResult.routes}
+    selectedRouteId={selectedRouteId}
+    onRouteSelect={setSelectedRouteId}
+    forecastHour={forecastHour}
+    recommendation={tripResult.recommendation}
+  />
+)}
 
 {tripResult?.routes?.length > 0 && (
   <section className="map-section">

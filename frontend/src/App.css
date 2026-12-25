@@ -1264,3 +1264,308 @@
     font-size: 13px;
   }
 }
+
+/* =========================================
+   ADVANCED ROUTE COMPARISON
+========================================= */
+
+.route-comparison-section {
+  width: 100%;
+  margin: 28px 0;
+  padding: 28px;
+  color: #e2e8f0;
+  background: #111d2e;
+  border: 1px solid #293a50;
+  border-radius: 16px;
+}
+
+.route-comparison-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.route-comparison-heading h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.route-comparison-heading p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.comparison-hour {
+  padding: 8px 13px;
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.10);
+  border: 1px solid rgba(20, 184, 166, 0.25);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Recommendation panels */
+
+.comparison-recommendation,
+.comparison-weather-leader {
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  background: #0c1727;
+  border: 1px solid #293a50;
+  border-left: 4px solid #21c99a;
+  border-radius: 10px;
+}
+
+.comparison-recommendation strong,
+.comparison-weather-leader strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #5eead4;
+}
+
+.comparison-recommendation p,
+.comparison-weather-leader p {
+  margin: 0 0 8px;
+  color: #e2e8f0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.comparison-recommendation small,
+.comparison-weather-leader small {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+/* Comparison cards */
+
+.route-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(250px, 1fr)
+  );
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.route-comparison-card {
+  display: flex;
+  flex-direction: column;
+  padding: 21px;
+  background: #0c1727;
+  border: 1px solid #293a50;
+  border-radius: 13px;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.route-comparison-card:hover {
+  border-color: #477083;
+  transform: translateY(-2px);
+}
+
+.route-comparison-card.comparison-selected {
+  border: 1px solid #21c99a;
+  box-shadow: 0 0 0 1px rgba(33, 201, 154, 0.12);
+}
+
+.comparison-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.comparison-card-heading h3 {
+  margin: 0;
+  font-size: 19px;
+  color: #f1f5f9;
+}
+
+.comparison-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.official-route-badge,
+.lowest-risk-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.official-route-badge {
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.12);
+}
+
+.lowest-risk-badge {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+/* Primary route metrics */
+
+.comparison-primary-metrics,
+.comparison-weather-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 12px;
+}
+
+.comparison-primary-metrics > div,
+.comparison-weather-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.comparison-primary-metrics span,
+.comparison-weather-metrics span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.comparison-primary-metrics strong {
+  font-size: 20px;
+  color: #f1f5f9;
+}
+
+.comparison-weather-metrics strong {
+  font-size: 15px;
+  color: #e2e8f0;
+}
+
+.comparison-divider {
+  height: 1px;
+  margin: 21px 0;
+  background: #293a50;
+}
+
+/* Risk distribution */
+
+.comparison-risk-counts {
+  margin-top: 22px;
+  padding-top: 17px;
+  border-top: 1px solid #293a50;
+}
+
+.comparison-risk-counts > span {
+  display: block;
+  margin-bottom: 13px;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.comparison-risk-counts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+}
+
+.comparison-risk-counts > div > span {
+  color: #a8b7c9;
+  font-size: 12px;
+}
+
+.comparison-risk-counts > div > strong {
+  color: #e2e8f0;
+  font-size: 13px;
+}
+
+/* Original analysis */
+
+.comparison-original-analysis {
+  margin-top: 17px;
+  padding: 14px;
+  background: rgba(148, 163, 184, 0.06);
+  border-radius: 9px;
+}
+
+.comparison-original-analysis > span {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.comparison-original-analysis p {
+  margin: 8px 0 0;
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Route selection */
+
+.comparison-select-button {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px 15px;
+  color: #cbd5e1;
+  background: #17273a;
+  border: 1px solid #354b61;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.comparison-select-button:hover {
+  background: #20364c;
+  border-color: #5eead4;
+}
+
+.comparison-selected .comparison-select-button {
+  color: #042f2e;
+  background: #5eead4;
+  border-color: #5eead4;
+}
+
+.comparison-selected .comparison-select-button:hover {
+  background: #99f6e4;
+}
+
+/* Responsive design */
+
+@media (max-width: 768px) {
+  .route-comparison-section {
+    padding: 19px;
+  }
+
+  .route-comparison-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .route-comparison-section {
+    padding: 15px;
+  }
+
+  .route-comparison-card {
+    padding: 17px;
+  }
+
+  .comparison-primary-metrics strong {
+    font-size: 17px;
+  }
+}
