@@ -23,6 +23,19 @@ import WeatherSummary from "./components/WeatherSummary";
 import ForecastSlider from "./components/map/ForecastSlider";
 import RouteComparison from "./components/RouteComparison";
 
+function toFiniteNumberOrNull(value) {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ""
+  ) {
+    return null;
+  }
+
+  const number = Number(value);
+
+  return Number.isFinite(number) ? number : null;
+}
 function App() {
   const [origin, setOrigin] = useState("Coimbatore");
   const [destination, setDestination] = useState("Tiruppur");
@@ -53,46 +66,165 @@ function App() {
   ];
 
  
+
 async function handleSubmit(event) {
   event.preventDefault();
+
+  const cleanOrigin = origin.trim();
+  const cleanDestination = destination.trim();
+  const parsedLoad = Number(loadWeight);
+  const parsedInterval = Number(interval);
+  const departureDate = new Date(departure);
+
+  // Validate origin and destination.
+  if (!cleanOrigin || !cleanDestination) {
+    setError("Please enter both origin and destination.");
+    setTripResult(null);
+    return;
+  }
+
+  if (
+    cleanOrigin.toLowerCase() ===
+    cleanDestination.toLowerCase()
+  ) {
+    setError("Origin and destination must be different.");
+    setTripResult(null);
+    return;
+  }
+
+  // Validate truck load.
+  if (!Number.isFinite(parsedLoad) || parsedLoad <= 0) {
+    setError("Truck load must be a valid number greater than zero.");
+    setTripResult(null);
+    return;
+  }
+
+  // Validate departure date.
+  if (Number.isNaN(departureDate.getTime())) {
+    setError("Please enter a valid departure date and time.");
+    setTripResult(null);
+    return;
+  }
+
+  if (departureDate.getTime() <= Date.now()) {
+    setError("Departure date and time must be in the future.");
+    setTripResult(null);
+    return;
+  }
+
+  // Validate checkpoint interval.
+  if (![10, 25, 50].includes(parsedInterval)) {
+    setError("Please select a valid checkpoint interval.");
+    setTripResult(null);
+    return;
+  }
 
   setLoading(true);
   setError("");
   setTripResult(null);
+  setSelectedRouteId(null);
+  setForecastHour(0);
 
   try {
     const tripData = {
-      origin: origin.trim(),
-      destination: destination.trim(),
-
-      departure_time: new Date(departure).toISOString(),
-
-      load_weight_lb: Number(loadWeight),
-
-      checkpoint_interval_miles: Number(interval),
-
+      origin: cleanOrigin,
+      destination: cleanDestination,
+      departure_time: departureDate.toISOString(),
+      load_weight_lb: parsedLoad,
+      checkpoint_interval_miles: parsedInterval,
       target_count: 3,
     };
 
     const result = await analyzeTrip(tripData);
 
-    setTripResult(result);
-    setForecastHour(0);
-    setSelectedRouteId(
-    result.recommendation?.recommended_route_id ??
-    result.routes?.[0]?.route_id ??
-    null
-    );
+if (
+  !result ||
+  !Array.isArray(result.routes)
+) {
+  throw new Error(
+    "Invalid response received from the server."
+  );
+}
+
+const validRoutes = result.routes.filter(
+  (route) =>
+    route &&
+    typeof route === "object" &&
+    route.route_id !== null &&
+    route.route_id !== undefined
+);
+
+if (validRoutes.length === 0) {
+  throw new Error(
+    "The server did not return any valid route alternatives."
+  );
+}
+
+const normalizedRoutes = validRoutes.map((route) => ({
+  ...route,
+
+  distance_km: toFiniteNumberOrNull(route.distance_km),
+
+  duration_minutes: toFiniteNumberOrNull(
+    route.duration_minutes
+  ),
+
+  geometry: Array.isArray(route.geometry)
+    ? route.geometry
+    : [],
+
+  checkpoints: Array.isArray(route.checkpoints)
+    ? route.checkpoints
+    : [],
+
+  analysis:
+    route.analysis &&
+    typeof route.analysis === "object"
+      ? route.analysis
+      : {},
+
+  weather_timeline: {
+    ...(route.weather_timeline || {}),
+
+    checkpoints: Array.isArray(
+      route.weather_timeline?.checkpoints
+    )
+      ? route.weather_timeline.checkpoints
+      : [],
+  },
+}));
+
+const normalizedResult = {
+  ...result,
+
+  routes: normalizedRoutes,
+
+  recommendation:
+    result.recommendation &&
+    typeof result.recommendation === "object"
+      ? result.recommendation
+      : {
+          message: "No official recommendation available.",
+          recommended_route_id: null,
+        },
+};
+
+setTripResult(normalizedResult);
+
+setSelectedRouteId(
+  normalizedResult.recommendation.recommended_route_id ??
+  normalizedRoutes[0].route_id
+);
+
+  
 
   } catch (err) {
     console.error("Trip analysis failed:", err);
     setError(err.message || "Unable to analyze trip.");
-
   } finally {
     setLoading(false);
   }
 }
-
 
   return (
     <div className="app-container">
@@ -432,13 +564,17 @@ async function handleSubmit(event) {
 
               <div>
                 <span>Distance</span>
-                <strong>{route.distance_km} km</strong>
+                <strong>{route.distance_km !== null
+                         ? route.distance_km
+                          : "N/A"} km</strong>
               </div>
 
               <div>
                 <span>Travel time</span>
                 <strong>
-                  {route.duration_minutes.toFixed(1)} min
+                  {route.duration_minutes !== null
+                   ? route.duration_minutes.toFixed(1)
+                   : "N/A"} min
                 </strong>
               </div>
 

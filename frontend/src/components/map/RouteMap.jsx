@@ -326,23 +326,31 @@ function RouteMap({
             return null;
           }
 
-          const forecast = checkpoint.selectedForecast;
+        const forecast = checkpoint.selectedForecast;
 
-          const weather = forecast
-            ? forecast
-            : checkpoint.weather || {};
+        // When a timeline exists, never use old weather data
+       // as a fallback for a missing selected-hour forecast.
+        const weather = hasTimeline
+        ? forecast || {}
+        : checkpoint.weather || {};
 
-          const risk = forecast
-            ? forecast.risk?.overall_risk ||
-              forecast.risk_status ||
-              "UNAVAILABLE"
-            : checkpoint.risk?.overall_risk || "LOW";
+        const risk = hasTimeline
+        ? forecast?.risk?.overall_risk || "UNAVAILABLE"
+        : checkpoint.risk?.overall_risk || "UNAVAILABLE";
 
-          const available =
-            !forecast ||
-            forecast.risk_status === "AVAILABLE";
+        const available = hasTimeline
+        ? Boolean(
+        forecast &&
+        forecast.risk_status === "AVAILABLE" &&
+        forecast.risk?.overall_risk
+        )
+        : Boolean(
+        checkpoint.weather &&
+        checkpoint.risk?.overall_risk
+        );
 
-          const riskScore = forecast?.risk?.risk_score;
+        const riskScore = forecast?.risk?.risk_score ??
+        (!hasTimeline ? checkpoint.risk?.risk_score : undefined);
 
           return (
             <CircleMarker

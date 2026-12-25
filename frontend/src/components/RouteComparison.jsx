@@ -1,48 +1,63 @@
 
+
 function getWeatherSummary(route, forecastHour) {
-  const checkpoints =
-    route.weather_timeline?.checkpoints || [];
+  const checkpoints = Array.isArray(
+    route.weather_timeline?.checkpoints
+  )
+    ? route.weather_timeline.checkpoints
+    : [];
+
+  const riskLevels = [
+    "LOW",
+    "MODERATE",
+    "HIGH",
+    "SEVERE",
+    "NO_TRAVEL",
+  ];
 
   const forecasts = checkpoints.map((checkpoint) => {
-    const forecast = (checkpoint.forecasts || []).find(
+    const checkpointForecasts = Array.isArray(
+      checkpoint.forecasts
+    )
+      ? checkpoint.forecasts
+      : [];
+
+    const forecast = checkpointForecasts.find(
       (item) => item.offset_hours === forecastHour
     );
 
+    const scoreValue = forecast?.risk?.risk_score;
+    const score = Number(scoreValue);
+    const risk = forecast?.risk?.overall_risk;
+
     const available =
       forecast?.risk_status === "AVAILABLE" &&
-      forecast?.risk;
+      riskLevels.includes(risk) &&
+      scoreValue !== null &&
+      scoreValue !== undefined &&
+      scoreValue !== "" &&
+      Number.isFinite(score);
 
     return {
       forecast,
-      available: Boolean(available),
-      risk: available
-        ? forecast.risk.overall_risk
-        : "UNAVAILABLE",
-      score: available
-        ? Number(forecast.risk.risk_score)
-        : null,
+      available,
+      risk: available ? risk : "UNAVAILABLE",
+      score: available ? score : null,
     };
   });
 
   const availableForecasts = forecasts.filter(
-    (item) =>
-      item.available &&
-      Number.isFinite(item.score)
+    (item) => item.available
   );
 
-  const riskCounts = {
-    LOW: 0,
-    MODERATE: 0,
-    HIGH: 0,
-    SEVERE: 0,
-    NO_TRAVEL: 0,
-  };
-
-  forecasts.forEach((item) => {
-    if (item.available && riskCounts[item.risk] !== undefined) {
-      riskCounts[item.risk] += 1;
-    }
-  });
+  const riskCounts = Object.fromEntries(
+    riskLevels.map((level) => [
+      level,
+      forecasts.filter(
+        (item) => item.available && item.risk === level
+      ).length,
+    ])
+  );
 
   const averageRiskScore = availableForecasts.length
     ? availableForecasts.reduce(
@@ -66,12 +81,15 @@ function getWeatherSummary(route, forecastHour) {
   return {
     totalCheckpoints: checkpoints.length,
     availableCount: availableForecasts.length,
-    unavailableCount: checkpoints.length - availableForecasts.length,
+    unavailableCount: forecasts.filter(
+      (item) => !item.available
+    ).length,
     averageRiskScore,
     highestRisk,
     riskCounts,
   };
 }
+
 
 function formatMetric(value, suffix = "") {
   const number = Number(value);
