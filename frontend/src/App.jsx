@@ -19,6 +19,7 @@ import {
 import { useState } from "react";
 import "./App.css";
 import RouteMap from "./components/map/RouteMap";
+import WeatherSummary from "./components/WeatherSummary";
 import ForecastSlider from "./components/map/ForecastSlider";
 
 function App() {
@@ -538,23 +539,30 @@ async function handleSubmit(event) {
   </section>
 )}
 
+{/* Weather intelligence dashboard */}
+    {tripResult?.routes?.length > 0 ? (
+     <WeatherSummary
+       routes={tripResult.routes}
+       selectedRouteId={selectedRouteId}
+       forecastHour={forecastHour}
+      />
+      ) : (
+      <section className="weather-preview">
 
-          {/* Weather overview */}
-          <section className="weather-preview">
+       <div className="section-heading">
+        <div>
+         <h2>Weather intelligence</h2>
+         <p>Weather data will appear after trip analysis.</p>
+        </div>
+        </div>
 
-            <div className="section-heading">
-              <div>
-                <h2>Weather intelligence</h2>
-                <p>Weather data will appear after trip analysis.</p>
-              </div>
-            </div>
+       <div className="weather-placeholder">
+        <CloudSun size={30} />
+        <span>Waiting for trip data</span>
+        </div>
 
-            <div className="weather-placeholder">
-              <CloudSun size={30} />
-              <span>Waiting for trip data</span>
-            </div>
-
-          </section>
+     </section>
+ )}
 
           <footer className="footer">
             Weather-Aware Truck Routing System

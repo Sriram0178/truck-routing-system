@@ -949,3 +949,318 @@
     flex-direction: column;
   }
 }
+
+
+/* =========================================
+   WEATHER INTELLIGENCE DASHBOARD
+========================================= */
+
+.weather-summary {
+  width: 100%;
+  margin: 28px 0;
+  padding: 28px;
+  background: #111d2e;
+  border: 1px solid #293a50;
+  border-radius: 16px;
+  color: #e2e8f0;
+}
+
+.weather-summary-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.weather-summary-heading h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.weather-summary-heading p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.weather-summary-time {
+  color: #5eead4;
+  font-size: 13px;
+}
+
+/* Risk overview cards */
+
+.weather-risk-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(135px, 1fr)
+  );
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.weather-risk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  background: #0c1727;
+  border: 1px solid #293a50;
+  border-radius: 12px;
+}
+
+.weather-risk-card span {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+}
+
+.weather-risk-card strong {
+  font-size: 28px;
+  color: #f1f5f9;
+}
+
+.weather-risk-card small {
+  color: #94a3b8;
+}
+
+.weather-risk-card.weather-risk-low {
+  border-top: 3px solid #22c55e;
+}
+
+.weather-risk-card.weather-risk-moderate {
+  border-top: 3px solid #eab308;
+}
+
+.weather-risk-card.weather-risk-high {
+  border-top: 3px solid #f97316;
+}
+
+.weather-risk-card.weather-risk-severe,
+.weather-risk-card.weather-risk-no-travel {
+  border-top: 3px solid #ef4444;
+}
+
+.weather-risk-card.weather-risk-unavailable {
+  border-top: 3px solid #94a3b8;
+}
+
+/* Highest risk checkpoint */
+
+.highest-risk-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 22px;
+  margin-bottom: 28px;
+  background: #0c1727;
+  border: 1px solid #35505c;
+  border-radius: 12px;
+}
+
+.weather-eyebrow {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.highest-risk-card h3 {
+  margin: 10px 0 5px;
+  font-size: 20px;
+}
+
+.highest-risk-card p {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.highest-risk-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.highest-risk-score > strong {
+  font-size: 32px;
+  color: #5eead4;
+}
+
+.highest-risk-score > span {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* Checkpoint details */
+
+.checkpoint-weather-list > h3 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+.checkpoint-weather-card {
+  padding: 20px;
+  margin-bottom: 14px;
+  background: #0c1727;
+  border: 1px solid #293a50;
+  border-radius: 12px;
+  transition: border-color 0.2s ease;
+}
+
+.checkpoint-weather-card:hover {
+  border-color: #3d6473;
+}
+
+.checkpoint-weather-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.checkpoint-weather-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.checkpoint-weather-header strong {
+  font-size: 15px;
+}
+
+.checkpoint-weather-header > div > span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+/* Risk badges */
+
+.checkpoint-weather-header > span,
+.highest-risk-score .weather-risk-low,
+.highest-risk-score .weather-risk-moderate,
+.highest-risk-score .weather-risk-high,
+.highest-risk-score .weather-risk-severe,
+.highest-risk-score .weather-risk-no-travel,
+.highest-risk-score .weather-risk-unavailable {
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.weather-risk-low {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.weather-risk-moderate {
+  color: #facc15;
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.weather-risk-high {
+  color: #fb923c;
+  background: rgba(249, 115, 22, 0.12);
+}
+
+.weather-risk-severe,
+.weather-risk-no-travel {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.weather-risk-unavailable {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.12);
+}
+
+/* Weather measurement grid */
+
+.checkpoint-measurements {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid #293a50;
+  border-bottom: 1px solid #293a50;
+}
+
+.checkpoint-measurements > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkpoint-measurements span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.checkpoint-measurements strong {
+  color: #e2e8f0;
+  font-size: 15px;
+}
+
+/* Risk reasons */
+
+.checkpoint-risk-reasons {
+  padding-top: 12px;
+}
+
+.checkpoint-risk-reasons p {
+  margin: 6px 0;
+  color: #a8b7c9;
+  font-size: 12px;
+}
+
+.weather-unavailable-message {
+  margin-top: 12px;
+  color: #fbbf24;
+  font-size: 12px;
+}
+
+/* Responsive dashboard */
+
+@media (max-width: 768px) {
+  .weather-summary {
+    padding: 18px;
+  }
+
+  .weather-summary-heading {
+    align-items: flex-start;
+  }
+
+  .checkpoint-measurements {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .highest-risk-card {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .weather-risk-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .checkpoint-weather-card {
+    padding: 14px;
+  }
+
+  .checkpoint-weather-header {
+    align-items: flex-start;
+  }
+
+  .checkpoint-measurements strong {
+    font-size: 13px;
+  }
+}
